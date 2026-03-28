@@ -62,6 +62,9 @@ export const getLatestQuick = query({
     const counts: Record<string, number> = {};
     for (const v0 of votes) counts[v0.optionId] = (counts[v0.optionId] ?? 0) + 1;
 
-    return { poll, options, counts };
+    const userVotes: Record<string, string> = {};
+    for (const v0 of votes) userVotes[v0.userId] = v0.optionId;
+
+    return { poll, options, counts, userVotes };
   },
 });

@@ -1,57 +1,26 @@
 "use client";
 
 import IPhoneShell from "@/components/IPhoneShell";
+import BottomNav from "@/components/BottomNav";
 import { useLocalUser } from "@/components/useLocalUser";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 
-function StatusButton({
-  label,
-  color,
-  icon,
-  onClick,
-}: {
-  label: string;
-  color: "green" | "blue" | "red";
-  icon: React.ReactNode;
-  onClick: () => void;
-}) {
-  const bg = color === "green" ? "bg-[#16A34A]" : color === "blue" ? "bg-[#1E66FF]" : "bg-[#EF4444]";
-  return (
-    <button onClick={onClick} className={`w-full rounded-2xl ${bg} text-white py-4 px-4 flex items-center gap-3 shadow-sm`}>
-      <div className="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center">{icon}</div>
-      <div className="font-semibold text-[15px]">{label}</div>
-    </button>
-  );
-}
+type StatusKey = "ready" | "wait" | "break";
 
-function CheckIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
-      <path d="m6.5 10.5 2.2 2.2 4.8-6.2" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
-}
+const STATUS_OPTIONS: { key: StatusKey; label: string; desc: string; icon: string; iconBg: string }[] = [
+  { key: "ready", label: "Ready to Move", desc: "I'm good to go whenever", icon: "✓", iconBg: "bg-green-100" },
+  { key: "wait", label: "Okay to Wait", desc: "Take your time, I'm settled", icon: "⏳", iconBg: "bg-blue-100" },
+  { key: "break", label: "Need a Break", desc: "Let's pause for a bit", icon: "⚠", iconBg: "bg-amber-100" },
+];
 
-function WaitIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
-      <path d="M10 5v6l4 2" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" stroke="white" strokeWidth="1.8" opacity="0.7"/>
-    </svg>
-  );
-}
-
-function AlertIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
-      <path d="M10 2 2 18h16L10 2Z" stroke="white" strokeWidth="2" strokeLinejoin="round"/>
-      <path d="M10 7v4" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-      <path d="M10 14h.01" stroke="white" strokeWidth="3" strokeLinecap="round"/>
-    </svg>
-  );
-}
+const BADGE: Record<StatusKey, { label: string; cls: string }> = {
+  ready: { label: "Ready ✓", cls: "bg-green-100 text-green-700" },
+  wait: { label: "Waiting", cls: "bg-blue-100 text-blue-700" },
+  break: { label: "Need Break", cls: "bg-amber-100 text-amber-700" },
+};
 
 export default function StatusPage() {
   const params = useParams<{ tripId: string }>();
@@ -59,19 +28,82 @@ export default function StatusPage() {
   const { userId } = useLocalUser();
 
   const setStatus = useMutation(api.status.set);
+  const memberStatuses = useQuery(api.status.listForTrip, { tripId });
+
+  const [selected, setSelected] = useState<StatusKey | null>(null);
+
+  async function handleSelect(key: StatusKey) {
+    setSelected(key);
+    await setStatus({ tripId, userId, status: key });
+  }
 
   return (
-    <IPhoneShell title="Live Status" backHref={`/trip/${params.tripId}`}>
+    <IPhoneShell
+      title="Live Status"
+      backHref={`/trip/${tripId}`}
+      bottomNav={<BottomNav tripId={tripId} active="home" />}
+    >
       <div className="p-4 space-y-3">
-        <StatusButton label="Ready to Move" color="green" icon={<CheckIcon />} onClick={() => void setStatus({ tripId, userId, status: "ready" })} />
-        <StatusButton label="Okay to Wait" color="blue" icon={<WaitIcon />} onClick={() => void setStatus({ tripId, userId, status: "wait" })} />
-        <StatusButton label="Need a Break" color="red" icon={<AlertIcon />} onClick={() => void setStatus({ tripId, userId, status: "break" })} />
-
-        <div className="pt-2 text-center">
-          <a href={`/trip/${params.tripId}`} className="text-blue-600 font-semibold text-[13px]">
-            See Group Status &gt;
-          </a>
+        <div className="text-[13px] text-black/50 leading-relaxed">
+          Let your group know how you're doing right now — no messages needed.
         </div>
+
+        {/* Status options */}
+        {STATUS_OPTIONS.map((opt) => {
+          const isActive = selected === opt.key;
+          return (
+            <button
+              key={opt.key}
+              onClick={() => handleSelect(opt.key)}
+              className={`w-full flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all ${
+                isActive ? "border-blue-500 bg-blue-50" : "border-black/10 bg-white"
+              }`}
+            >
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg flex-shrink-0 ${opt.iconBg}`}>
+                {opt.icon}
+              </div>
+              <div className="flex-1">
+                <div className="font-semibold text-[14px] text-black">{opt.label}</div>
+                <div className="text-[12px] text-black/50 mt-0.5">{opt.desc}</div>
+              </div>
+              <div
+                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                  isActive ? "bg-blue-500 border-blue-500 text-white" : "border-black/20"
+                }`}
+              >
+                {isActive && (
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                    <path d="M2 5l2.5 2.5L8 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </div>
+            </button>
+          );
+        })}
+
+        {/* Group status panel */}
+        {memberStatuses && memberStatuses.length > 0 && (
+          <div className="rounded-xl bg-gray-50 border border-black/5 p-4 mt-2">
+            <div className="text-[10px] font-bold tracking-widest uppercase text-black/40 mb-3">
+              Group · {memberStatuses.length} Members
+            </div>
+            <div className="space-y-2">
+              {memberStatuses.map((m) => {
+                const badge = m.status ? BADGE[m.status as StatusKey] : null;
+                return (
+                  <div key={m.userId} className="flex items-center justify-between border-b border-black/5 pb-2 last:border-b-0 last:pb-0">
+                    <div className="text-[13px] font-semibold text-black/70">{m.name}</div>
+                    {badge ? (
+                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${badge.cls}`}>{badge.label}</span>
+                    ) : (
+                      <span className="text-[11px] text-black/30">No status</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </IPhoneShell>
   );

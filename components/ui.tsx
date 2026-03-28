@@ -55,7 +55,7 @@ export function PrimaryButton({
   href?: string;
   disabled?: boolean;
 }) {
-  const cls = `w-full rounded-xl bg-[#1E66FF] text-white font-semibold py-3 text-[16px] ${
+  const cls = `w-full block text-center rounded-xl bg-[#1E66FF] text-white font-semibold py-3 text-[16px] ${
     disabled ? "opacity-60 pointer-events-none" : ""
   }`;
   if (href) return <Link href={href} className={cls}>{children}</Link>;

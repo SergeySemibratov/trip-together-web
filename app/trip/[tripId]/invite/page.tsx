@@ -26,7 +26,18 @@ export default function InvitePage() {
   const link = code ? `tripapp.io/join/${code.toLowerCase()}` : "";
 
   return (
-    <IPhoneShell title="Invite Friends" backHref="/create">
+    <IPhoneShell
+      title="Invite Friends"
+      backHref="/create"
+      bottomNav={
+        <div className="p-4 space-y-2 bg-[#F2F2F7] border-t border-black/5">
+          <PrimaryButton href={`/trip/${params.tripId}`}>Done</PrimaryButton>
+          <button className="w-full rounded-xl bg-white text-[#1E66FF] font-semibold py-3 text-[15px] border border-black/10">
+            Add Contact
+          </button>
+        </div>
+      }
+    >
       <div className="p-4 space-y-4">
         <Card>
           <div className="px-4 pt-3 text-[13px] font-semibold text-black/60">Invite Link</div>
@@ -63,12 +74,6 @@ export default function InvitePage() {
             </div>
           </div>
         </Card>
-
-        <PrimaryButton href={`/trip/${params.tripId}`}>Done</PrimaryButton>
-
-        <button className="w-full rounded-xl bg-white text-[#1E66FF] font-semibold py-3 text-[16px] border border-black/10">
-          Add Contact
-        </button>
       </div>
     </IPhoneShell>
   );

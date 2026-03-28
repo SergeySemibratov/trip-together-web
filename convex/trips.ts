@@ -51,8 +51,8 @@ export const create = mutation({
     // Demo members to match mock
     const tomId = `demo_tom_${makeCode(6)}`;
     const emmaId = `demo_emma_${makeCode(6)}`;
-    await ensureProfile(ctx, tomId, "Tom");
-    await ensureProfile(ctx, emmaId, "Emma");
+    await ensureProfile(ctx, tomId, "Ron");
+    await ensureProfile(ctx, emmaId, "Hermione");
 
     await ctx.db.insert("members", { tripId, userId: tomId, role: "member", joinedAt: Date.now() });
     await ctx.db.insert("members", { tripId, userId: emmaId, role: "member", joinedAt: Date.now() });

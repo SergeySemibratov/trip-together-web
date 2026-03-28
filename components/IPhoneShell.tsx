@@ -34,25 +34,24 @@ export default function IPhoneShell({
   right,
   children,
   background = "default",
+  bottomNav,
 }: {
   title?: string;
   backHref?: string;
   right?: ReactNode;
   children: ReactNode;
   background?: "default" | "blueHero";
+  bottomNav?: ReactNode;
 }) {
   const bg = background === "blueHero" ? "linear-gradient(180deg, #1B64D8 0%, #9ED2FF 65%, #BEE6FF 100%)" : "#F2F2F7";
-  const statusBarH = 28;
-  const navH = title ? 48 : 0;
-  const contentH = 844 - statusBarH - navH;
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-6 bg-[#E9EFF8]">
-      <div className="w-[390px] max-w-full h-[844px] rounded-[36px] border border-black/10 shadow-2xl overflow-hidden bg-white">
+      <div className="w-[390px] max-w-full h-[844px] rounded-[36px] border border-black/10 shadow-2xl overflow-hidden bg-white flex flex-col">
         <StatusBar />
 
         {title ? (
-          <div className="h-12 px-3 flex items-center justify-center relative border-b border-black/5 bg-white">
+          <div className="h-12 px-3 flex items-center justify-center relative border-b border-black/5 bg-white flex-shrink-0">
             {backHref ? (
               <Link href={backHref} className="absolute left-3 text-blue-600 flex items-center gap-1">
                 <IconBack />
@@ -63,7 +62,9 @@ export default function IPhoneShell({
           </div>
         ) : null}
 
-        <div style={{ height: contentH, background: bg, overflow: "auto" }}>{children}</div>
+        <div className="flex-1 overflow-auto" style={{ background: bg }}>{children}</div>
+
+        {bottomNav ? <div className="flex-shrink-0">{bottomNav}</div> : null}
       </div>
     </div>
   );
