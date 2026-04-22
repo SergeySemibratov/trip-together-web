@@ -20,6 +20,18 @@ export default function ActivityPollPage() {
 
   const total = (poll?.options ?? []).reduce((s, o) => s + o.count, 0);
 
+  const leader = (() => {
+    if (!poll?.options?.length || total === 0) return null;
+    const sorted = [...poll.options].sort((a, b) => b.count - a.count);
+    if (sorted.length > 1 && sorted[0].count === sorted[1].count) return null; // tie
+    const top = sorted[0];
+    return {
+      label: top.label,
+      count: top.count,
+      pct: Math.round((top.count / total) * 100),
+    };
+  })();
+
   async function handleVote() {
     if (!selected) return;
     await vote({ tripId, userId, optionId: selected as any });
@@ -41,6 +53,19 @@ export default function ActivityPollPage() {
             {total} votes · Closes in 3h
           </div>
         </div>
+
+        {leader && total >= 2 && (
+          <div className="rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 flex items-center gap-3">
+            <div className="text-[18px]">🏆</div>
+            <div className="flex-1 min-w-0">
+              <div className="text-[10px] font-bold tracking-widest uppercase text-blue-700">Leading</div>
+              <div className="text-[14px] font-bold text-black truncate">{leader.label}</div>
+            </div>
+            <div className="text-[12px] font-bold text-blue-700 flex-shrink-0">
+              {leader.pct}% · {leader.count} votes
+            </div>
+          </div>
+        )}
 
         <div className="space-y-3">
           {(poll?.options ?? []).map((o) => {

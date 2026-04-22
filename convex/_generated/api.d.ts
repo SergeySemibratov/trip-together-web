@@ -12,6 +12,7 @@ import type * as activities from "../activities.js";
 import type * as activityPoll from "../activityPoll.js";
 import type * as dashboard from "../dashboard.js";
 import type * as expenses from "../expenses.js";
+import type * as feed from "../feed.js";
 import type * as members from "../members.js";
 import type * as polls from "../polls.js";
 import type * as status from "../status.js";
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   activityPoll: typeof activityPoll;
   dashboard: typeof dashboard;
   expenses: typeof expenses;
+  feed: typeof feed;
   members: typeof members;
   polls: typeof polls;
   status: typeof status;

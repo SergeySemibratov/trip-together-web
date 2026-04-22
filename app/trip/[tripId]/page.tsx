@@ -19,6 +19,26 @@ function formatDateRange(start?: string, end?: string) {
   return `${s} – ${e}`;
 }
 
+function timeAgo(ts: number) {
+  const diff = Date.now() - ts;
+  if (diff < 60_000) return "just now";
+  const m = Math.floor(diff / 60_000);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  return `${d}d ago`;
+}
+
+function feedIcon(type: string) {
+  if (type === "activity") return "📅";
+  if (type === "expense") return "💶";
+  if (type === "member") return "👋";
+  if (type === "status") return "📡";
+  if (type === "quickVote" || type === "activityVote") return "🗳️";
+  return "•";
+}
+
 const AVATAR_COLORS = ["#1E66FF", "#16A34A", "#9333ea", "#ea580c", "#0891b2"];
 
 export default function TripDashboard() {
@@ -28,6 +48,7 @@ export default function TripDashboard() {
   const dash = useQuery(api.dashboard.get, { tripId });
   const trip = useQuery(api.trips.getTrip, { tripId });
   const members = useQuery(api.members.list, { tripId });
+  const feed = useQuery(api.feed.list, { tripId, limit: 6 });
 
   const ready = dash?.counts.ready ?? 0;
   const brk = dash?.counts.break ?? 0;
@@ -130,6 +151,31 @@ export default function TripDashboard() {
             ))}
             {(dash?.activities ?? []).length === 0 && (
               <div className="py-4 text-center text-[13px] text-black/40">No activities yet</div>
+            )}
+          </div>
+        </Card>
+
+        {/* Activity Feed */}
+        <Card>
+          <div className="px-4 pt-3 pb-2 text-[13px] font-semibold text-black/60">Recent Activity</div>
+          <div className="px-4 pb-3">
+            {!feed ? (
+              <div className="py-4 text-center text-[13px] text-black/40">Loading…</div>
+            ) : feed.length === 0 ? (
+              <div className="py-4 text-center text-[13px] text-black/40">Nothing new yet</div>
+            ) : (
+              feed.map((ev) => (
+                <div key={ev.id} className="py-2 flex items-start gap-2.5 border-t first:border-t-0 border-black/5">
+                  <div className="text-[14px] w-6 flex-shrink-0 pt-0.5">{feedIcon(ev.type)}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] leading-snug">
+                      <span className="font-semibold">{ev.actorName}</span>
+                      <span className="text-black/70"> {ev.message}</span>
+                    </div>
+                    <div className="text-[11px] text-black/40 mt-0.5">{timeAgo(ev.ts)}</div>
+                  </div>
+                </div>
+              ))
             )}
           </div>
         </Card>

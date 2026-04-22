@@ -82,6 +82,15 @@ export const create = mutation({
       createdAt: Date.now(),
     });
 
+    // All members have confirmed Eiffel Tower (matches its seeded "confirmed" status)
+    for (const uId of [a.userId, tomId, emmaId]) {
+      await ctx.db.insert("activityConfirmations", {
+        activityId: eiffel,
+        userId: uId,
+        createdAt: Date.now(),
+      });
+    }
+
     // Seed live statuses
     await ctx.db.insert("liveStatus", { tripId, userId: a.userId, status: "ready", updatedAt: Date.now() });
     await ctx.db.insert("liveStatus", { tripId, userId: tomId, status: "wait", updatedAt: Date.now() });
@@ -120,6 +129,24 @@ export const create = mutation({
     await ctx.db.insert("pollOptions", { pollId: qPollId, label: "Yes" });
     await ctx.db.insert("pollOptions", { pollId: qPollId, label: "No" });
 
+    // Seed expenses to match the prototype
+    const everyone = [a.userId, tomId, emmaId];
+    const mkExpense = async (title: string, amount: number, paidBy: string, participants: string[]) => {
+      const eId = await ctx.db.insert("expenses", {
+        tripId,
+        title,
+        amount,
+        currency: a.currency === "EUR" ? "€" : "$",
+        paidBy,
+        createdAt: Date.now(),
+      });
+      const share = Math.round((amount / participants.length) * 100) / 100;
+      for (const u of participants) await ctx.db.insert("expenseSplits", { expenseId: eId, userId: u, share });
+    };
+    await mkExpense("Train Tickets", 130, a.userId, everyone);
+    await mkExpense("Hotel (2 nights)", 280, emmaId, everyone);
+    await mkExpense("Dinner Night 1", 130, tomId, [a.userId, tomId]);
+
     return { tripId, inviteCode };
   },
 });
@@ -142,6 +169,26 @@ export const joinByCode = mutation({
       await ctx.db.insert("members", { tripId: inv.tripId, userId: a.userId, role: "member", joinedAt: Date.now() });
     }
     return { tripId: inv.tripId };
+  },
+});
+
+export const previewByCode = query({
+  args: { code: v.string() },
+  handler: async (ctx, a) => {
+    const inv = await ctx.db.query("invites").withIndex("by_code", (q) => q.eq("code", a.code)).unique();
+    if (!inv) return null;
+    if (inv.expiresAt && inv.expiresAt < Date.now()) return null;
+    const trip = await ctx.db.get(inv.tripId);
+    if (!trip) return null;
+    const memberRows = await ctx.db.query("members").withIndex("by_trip", (q) => q.eq("tripId", inv.tripId)).collect();
+    return {
+      tripId: inv.tripId,
+      name: trip.name,
+      destination: trip.destination,
+      startDate: trip.startDate,
+      endDate: trip.endDate,
+      memberCount: memberRows.length,
+    };
   },
 });
 

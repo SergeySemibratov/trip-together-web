@@ -61,6 +61,13 @@ export default function QuickPollPage() {
     });
   }, [members, latest, yesOpt, noOpt]);
 
+  const expired = !!endsAt && remaining === 0;
+  const yesCount = yesOpt ? (latest?.counts?.[yesOpt._id] ?? 0) : 0;
+  const noCount = noOpt ? (latest?.counts?.[noOpt._id] ?? 0) : 0;
+  const totalVotes = yesCount + noCount;
+  const majority: "yes" | "no" | "tie" | null =
+    totalVotes === 0 ? null : yesCount === noCount ? "tie" : yesCount > noCount ? "yes" : "no";
+
   return (
     <IPhoneShell
       title="Quick Poll"
@@ -68,34 +75,67 @@ export default function QuickPollPage() {
       bottomNav={<BottomNav tripId={tripId} active="poll" />}
     >
       <div className="p-4 space-y-4">
-        {/* Poll card */}
-        <div className="rounded-xl bg-gray-50 border border-black/5 p-4">
-          <div className="text-[11px] font-bold tracking-widest uppercase text-blue-600 mb-2">
-            ⚡ Time-sensitive · {mmss(remaining)} left
+        {/* Poll card OR result card */}
+        {expired ? (
+          <div
+            className="rounded-xl p-5 text-white"
+            style={{ background: "linear-gradient(135deg, #0f3d87 0%, #1E66FF 100%)" }}
+          >
+            <div className="text-[10px] font-bold tracking-widest uppercase text-white/70 mb-1">Decision</div>
+            <div className="text-[18px] font-bold leading-snug mb-4">
+              {latest?.poll?.question ?? ""}
+            </div>
+            {majority === "tie" ? (
+              <div className="bg-white/15 rounded-xl px-4 py-3 text-center">
+                <div className="text-[11px] uppercase tracking-widest text-white/70 mb-1">Tie</div>
+                <div className="text-[20px] font-extrabold">Split decision</div>
+                <div className="text-[12px] text-white/70 mt-1">
+                  {yesCount} Yes · {noCount} No
+                </div>
+              </div>
+            ) : majority === null ? (
+              <div className="bg-white/15 rounded-xl px-4 py-3 text-center">
+                <div className="text-[16px] font-bold">No votes cast</div>
+              </div>
+            ) : (
+              <div className="bg-white/15 rounded-xl px-4 py-3 text-center">
+                <div className="text-[11px] uppercase tracking-widest text-white/70 mb-1">Majority</div>
+                <div className="text-[28px] font-extrabold capitalize">{majority}</div>
+                <div className="text-[12px] text-white/70 mt-1">
+                  {majority === "yes" ? yesCount : noCount} of {totalVotes} voted
+                </div>
+              </div>
+            )}
           </div>
-          <div className="text-[20px] font-extrabold text-black leading-snug mb-4">
-            {latest?.poll?.question ?? "Leave now for the station?"}
-          </div>
+        ) : (
+          <div className="rounded-xl bg-gray-50 border border-black/5 p-4">
+            <div className="text-[11px] font-bold tracking-widest uppercase text-blue-600 mb-2">
+              ⚡ Time-sensitive · {mmss(remaining)} left
+            </div>
+            <div className="text-[20px] font-extrabold text-black leading-snug mb-4">
+              {latest?.poll?.question ?? "Leave now for the station?"}
+            </div>
 
-          <div className="grid grid-cols-2 gap-3 mb-4">
-            <button
-              onClick={() => handleVote("yes")}
-              className="py-4 rounded-xl bg-[#1E66FF] text-white font-extrabold text-[18px] active:scale-95 transition-transform"
-            >
-              Yes
-            </button>
-            <button
-              onClick={() => handleVote("no")}
-              className="py-4 rounded-xl bg-gray-200 text-gray-700 font-extrabold text-[18px] active:scale-95 transition-transform"
-            >
-              No
-            </button>
-          </div>
+            <div className="grid grid-cols-2 gap-3 mb-4">
+              <button
+                onClick={() => handleVote("yes")}
+                className="py-4 rounded-xl bg-[#1E66FF] text-white font-extrabold text-[18px] active:scale-95 transition-transform"
+              >
+                Yes
+              </button>
+              <button
+                onClick={() => handleVote("no")}
+                className="py-4 rounded-xl bg-gray-200 text-gray-700 font-extrabold text-[18px] active:scale-95 transition-transform"
+              >
+                No
+              </button>
+            </div>
 
-          <div className="rounded-xl border border-black/10 bg-white py-3 text-center font-extrabold text-[22px] text-gray-700 tracking-widest">
-            {mmss(remaining)}
+            <div className="rounded-xl border border-black/10 bg-white py-3 text-center font-extrabold text-[22px] text-gray-700 tracking-widest">
+              {mmss(remaining)}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Live votes feed */}
         <div className="rounded-xl bg-white border border-black/5 p-4">

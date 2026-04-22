@@ -47,6 +47,14 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_trip_startsAt", ["tripId", "startsAt"]),
 
+  activityConfirmations: defineTable({
+    activityId: v.id("activities"),
+    userId: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_activity_user", ["activityId", "userId"])
+    .index("by_activity", ["activityId"]),
+
   liveStatus: defineTable({
     tripId: v.id("trips"),
     userId: v.string(),

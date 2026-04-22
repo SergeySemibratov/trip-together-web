@@ -4,13 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 export type LocalUser = { userId: string; name: string };
 
-function randomName() {
-  // include mock names from the screenshot
-  const pool = ["Alice", "Tom", "Emma", "Jordan", "Sam", "Chris", "Taylor", "Riley"];
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-export function useLocalUser(): LocalUser {
+export function useLocalUser() {
   const [userId, setUserId] = useState<string>("");
   const [name, setName] = useState<string>("");
 
@@ -28,12 +22,19 @@ export function useLocalUser(): LocalUser {
 
     const newUser: LocalUser = {
       userId: crypto.randomUUID(),
-      name: "Alice", // default for main demo, incognito will be different storage
+      name: "Alice",
     };
     localStorage.setItem(key, JSON.stringify(newUser));
     setUserId(newUser.userId);
     setName(newUser.name);
   }, []);
 
-  return useMemo(() => ({ userId, name }), [userId, name]);
+  function updateName(next: string) {
+    setName(next);
+    if (userId) {
+      localStorage.setItem("tripapp_guest_v1", JSON.stringify({ userId, name: next }));
+    }
+  }
+
+  return useMemo(() => ({ userId, name, updateName }), [userId, name]);
 }
